@@ -19,6 +19,11 @@ class ApplicationDetailsScreen extends StatelessWidget {
           if (state is ProviderAccepted) {
             Navigator.pop(context);
           }
+          if (state is ProviderStatusUpdateFailed) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.errorMessage)),
+            );
+          }
         },
         builder: (context, state) {
           return SafeArea(

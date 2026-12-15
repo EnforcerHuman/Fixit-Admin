@@ -1,30 +1,69 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:fixit_admin/features/auth/data/admin_auth.dart';
+import 'package:fixit_admin/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:fixit_admin/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('isAdminClaim', () {
+    test('reads the admin flag from the token claims', () {
+      expect(isAdminClaim(<String, dynamic>{'admin': true}), isTrue);
+      expect(isAdminClaim(<String, dynamic>{'admin': false}), isFalse);
+      expect(isAdminClaim(<String, dynamic>{'other': true}), isFalse);
+      expect(isAdminClaim(<String, dynamic>{}), isFalse);
+      expect(isAdminClaim(null), isFalse);
+    });
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  group('SignInScreen', () {
+    testWidgets('refuses to submit without an email and password',
+        (WidgetTester tester) async {
+      int calls = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: SignInScreen(onSubmit: (_, __) async => calls++),
+      ));
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      await tester.tap(find.byKey(const Key('sign-in')));
+      await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(calls, 0);
+      expect(find.byKey(const Key('error')), findsOneWidget);
+      expect(find.text('Enter the admin email address.'), findsOneWidget);
+    });
+
+    testWidgets('asks for a password when only the email is filled in',
+        (WidgetTester tester) async {
+      int calls = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: SignInScreen(onSubmit: (_, __) async => calls++),
+      ));
+
+      await tester.enterText(find.byKey(const Key('email')), 'admin@fixit.app');
+      await tester.tap(find.byKey(const Key('sign-in')));
+      await tester.pump();
+
+      expect(calls, 0);
+      expect(find.text('Enter the password.'), findsOneWidget);
+    });
+
+    testWidgets('hands the trimmed email and password to the sign-in call',
+        (WidgetTester tester) async {
+      String? email;
+      String? password;
+      await tester.pumpWidget(MaterialApp(
+        home: SignInScreen(onSubmit: (e, p) async {
+          email = e;
+          password = p;
+        }),
+      ));
+
+      await tester.enterText(
+          find.byKey(const Key('email')), '  admin@fixit.app  ');
+      await tester.enterText(find.byKey(const Key('password')), 'secret123');
+      await tester.tap(find.byKey(const Key('sign-in')));
+      await tester.pumpAndSettle();
+
+      expect(email, 'admin@fixit.app');
+      expect(password, 'secret123');
+    });
   });
 }
