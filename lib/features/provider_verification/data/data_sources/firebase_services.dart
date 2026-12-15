@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fixit_admin/features/auth/data/admin_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
@@ -16,16 +17,24 @@ class FirebaseServices {
     return firestore.collection('ServiceProviders').snapshots();
   }
 
+  /// Sets `isVerified` on one provider.
+  ///
+  /// Only an account with the admin claim may do this. The check is repeated
+  /// here, not just at the screen, so a session whose claim was removed stops
+  /// writing even before it signs out. Errors are raised, never swallowed: the
+  /// caller has to know a write was refused.
   Future<void> updateIsVerified(String docId, bool isVerified) async {
-    try {
-      final firestore = FirebaseFirestore.instance;
-      final documentReference =
-          firestore.collection('ServiceProviders').doc(docId);
-
-      await documentReference.update({'isVerified': isVerified});
-    } catch (e) {
-      //handle exception
+    final AdminAuth auth = AdminAuth();
+    if (!await auth.isAdmin(forceRefresh: true)) {
+      throw StateError(
+        'Only an admin account can change verification. '
+        'Sign in with an account that carries the admin claim.',
+      );
     }
+    await FirebaseFirestore.instance
+        .collection('ServiceProviders')
+        .doc(docId)
+        .update({'isVerified': isVerified});
   }
 
   Stream<QuerySnapshot> getUnverifiedServiceProviders() {

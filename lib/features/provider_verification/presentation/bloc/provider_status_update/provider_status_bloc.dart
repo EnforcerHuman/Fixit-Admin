@@ -14,10 +14,10 @@ class ProviderStatusBloc
       // TODO: implement event handler
     });
 
-    on<ProviderAccept>((event, emit) {
+    on<ProviderAccept>((event, emit) async {
       emit(ProviderStatusUpdating());
       try {
-        firebaseServices.updateIsVerified(event.docId, true);
+        await firebaseServices.updateIsVerified(event.docId, true);
         emit(ProviderAccepted());
       } catch (e) {
         emit(ProviderStatusUpdateFailed(e.toString()));

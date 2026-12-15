@@ -1,4 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:fixit_admin/features/auth/data/admin_auth.dart';
+import 'package:fixit_admin/features/auth/presentation/widgets/admin_gate.dart';
+import 'package:fixit_admin/theme/admin_theme.dart';
 import 'package:fixit_admin/features/provider_verification/presentation/Screens/home_screen.dart';
 import 'package:fixit_admin/features/provider_verification/data/data_sources/firebase_services.dart';
 import 'package:fixit_admin/features/provider_verification/presentation/bloc/application_bloc/application_bloc.dart';
@@ -33,12 +36,12 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (context) => ProviderStatusBloc())
       ],
       child: MaterialApp(
-        title: 'Flutter Demo',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          useMaterial3: true,
+        title: 'Fixit Admin',
+        theme: buildAdminTheme(),
+        home: AdminGate(
+          auth: AdminAuth(),
+          child: const ApplicationsScreen(),
         ),
-        home: const ApplicationsScreen(),
         debugShowCheckedModeBanner: false,
       ),
     );
