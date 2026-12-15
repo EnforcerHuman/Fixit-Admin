@@ -1,0 +1,61 @@
+# Build gate for the Fixit admin app.
+#
+# Every pull request into main and every push to main has to analyze, pass the
+# tests and build the web bundle. The web build is the real gate: this app ships
+# as a web console, so a broken import or a missing asset fails here instead of
+# on the machine he reviews from.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-test-build:
+    name: Analyze, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Flutter 3.24.5 is the version this app builds and runs with today.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: 3.24.5
+          channel: stable
+          cache: true
+
+      - run: flutter --version
+
+      - name: Install packages
+        run: flutter pub get
+
+      # Errors and warnings fail the job; style infos are reported but do not
+      # block, so the gate starts green on the code as it stands today.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test --reporter expanded
+
+      - name: Build web
+        run: flutter build web --web-renderer html
+
+      - name: Upload web bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: admin-web
+          path: build/web
+          retention-days: 7
